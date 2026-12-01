@@ -15,6 +15,7 @@
         ${tool('supabase-js', 'JavaScript client: sign-in, queries, calling our SQL functions (RPCs) and Realtime subscriptions.', 'https://github.com/supabase/supabase-js')}
         ${tool('Chart.js', 'Charts on the dashboard, reports, financials, production and forecast pages.', 'https://www.chartjs.org')}
         ${tool('JsBarcode', 'Renders Code128 barcodes for the printable label sheet and POS receipts.', 'https://github.com/lindell/JsBarcode')}
+        ${tool('Ask Mr. Right (built in)', 'The in-app ERP assistant: answers questions from live data, explains ERP/MRP terms and gives step-by-step how-tos. Runs in the browser on the same secure queries as the pages: no AI account or cost.', 'https://github.com/briannadavis2713/kauai-erp')}
         ${tool('html5-qrcode', 'Phone/laptop camera barcode scanning (USB scanners work as keyboard input with no library).', 'https://github.com/mebjas/html5-qrcode')}
         </tbody></table></div></div>
       <div class="grid g2">
@@ -39,7 +40,7 @@
         <div class="formula">MRP: gross req. = open sales-order qty × BOM qty per<br>projected = on hand + scheduled receipts − gross; net = shortfall<br>order-by date = requirement week − component lead time</div>
         <div class="formula">Production: yield = (good + reworked) ÷ started · scrap rate = scrap ÷ started<br>unit cost = material issued ÷ good units · cycle time = finish − start<br>
           Supplier score = 45% on-time + 35% fill rate + 20% lead-time ratio</div></div></div></div>
-      <div class="card" style="margin-top:16px"><div class="card-h"><h3>How we verified it</h3></div><div class="card-b"><p style="margin-top:0">AI tools write plausible code that does not always work, so we tested the system end-to-end: an automated checklist runs every business function <i>as the real user roles</i> and checks the numbers — e.g. a POS sale of 10 Acai in Chicago lowers on-hand by exactly 10, posts $39.90 revenue and 10 × weighted-average cost as COGS, lowers inventory value by the same amount; a 2,000-can sales order adds exactly 16 L of Acai flavoring (2,000 × 0.008 L) to MRP; EOQ and reorder point match a hand calculation; security rules block customers from costs and cashiers from settings.</p>
+      <div class="card" style="margin-top:16px"><div class="card-h"><h3>How we verified it</h3></div><div class="card-b"><p style="margin-top:0">AI tools write plausible code that does not always work, so we tested the system end-to-end: an automated checklist runs every business function <i>as the real user roles</i> and checks the numbers — e.g. a POS sale of 10 Açaí in Chicago lowers on-hand by exactly 10, posts $39.90 revenue and 10 × weighted-average cost as COGS, lowers inventory value by the same amount; a 2,000-can sales order adds exactly 16 L of Açaí flavoring (2,000 × 0.008 L) to MRP; EOQ and reorder point match a hand calculation; security rules block customers from costs and cashiers from settings.</p>
         <p class="muted small" style="margin-bottom:0">Source: <code>sql/</code> (schema, functions, seed, users) and <code>test/verify.py</code> in our GitHub repository.</p></div></div>`;
   }
   App.init({ page: 'about', title: 'About this System', group: 'System', render });

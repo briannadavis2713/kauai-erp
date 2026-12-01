@@ -72,6 +72,7 @@ create table items (
   lead_time_days int not null default 0,              -- production lead time (made items); purchased items use supplier lead time
   supplier_id    int references suppliers,
   is_active      boolean not null default true,
+  is_secret      boolean not null default false,   -- secret-menu items (hidden from the normal customer catalog)
   description    text
 );
 

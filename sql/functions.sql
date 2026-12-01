@@ -5,6 +5,7 @@
 -- =====================================================================
 set search_path = public, extensions;
 set timezone = 'America/Denver';
+alter table items add column if not exists is_secret boolean not null default false;
 
 -- ---------------------------------------------------------------------
 -- 1. Identity / role helpers
@@ -1182,7 +1183,8 @@ end $$;
 -- ---------------------------------------------------------------------
 -- 13. Customer portal
 -- ---------------------------------------------------------------------
-create or replace function portal_catalog()
+drop function if exists portal_catalog();
+create or replace function portal_catalog(p_secret boolean default false)
 returns table (item_id int, barcode text, name text, item_type text, price numeric, description text,
                location_id int, location_name text, available numeric, est_date date)
 language plpgsql stable security definer set search_path = public as $$
@@ -1192,7 +1194,7 @@ begin
   select v.item_id, v.barcode, v.item_name, v.item_type, v.price, i.description, v.location_id, v.location_name,
          greatest(floor(v.available), 0), v.est_date
   from v_inventory v join items i on i.id = v.item_id
-  where v.item_type in ('finished','kit')
+  where v.item_type in ('finished','kit') and i.is_secret = coalesce(p_secret, false)
   order by v.item_name, v.location_name;
 end $$;
 
@@ -1256,12 +1258,12 @@ begin
     v_dow    := v_dowf[extract(dow from d)::int + 1];
     for c in
       select cu.*, pr.w, pr.p, pr.tilt from customers cu join (values
-        ('Walmart', 0.22, 0.80, '{}'::jsonb), ('Amazon', 0.20, 0.90, '{}'), ('Costco', 0.14, 0.45, '{"Island Variety 12-Pack":3}'),
+        ('Walmart', 0.22, 0.80, '{}'::jsonb), ('Amazon', 0.20, 0.90, '{}'), ('Costco', 0.14, 0.45, '{"12350":3}'),
         ('Target', 0.12, 0.60, '{}'), ('Kroger', 0.09, 0.50, '{}'),
-        ('Whole Foods', 0.06, 0.40, '{"Coconut":1.8,"Ocean Water":2.0,"Pineapple":0.8}'),
-        ('7-Eleven', 0.06, 0.55, '{"Pineapple":1.2,"Banana":1.3,"Ocean Water":0.5}'),
-        ('Circle K', 0.05, 0.50, '{"Pineapple":1.2,"Banana":1.3,"Ocean Water":0.5}'),
-        ('Smith''s', 0.03, 0.30, '{}'), ('Maverik', 0.03, 0.35, '{"Acai":1.2}')) pr(nm, w, p, tilt) on pr.nm = cu.name
+        ('Whole Foods', 0.06, 0.40, '{"12347":1.8,"12348":2.0,"12349":0.8}'),
+        ('7-Eleven', 0.06, 0.55, '{"12349":1.2,"12346":1.3,"12348":0.5}'),
+        ('Circle K', 0.05, 0.50, '{"12349":1.2,"12346":1.3,"12348":0.5}'),
+        ('Smith''s', 0.03, 0.30, '{}'), ('Maverik', 0.03, 0.35, '{"12345":1.2}')) pr(nm, w, p, tilt) on pr.nm = cu.name
       order by cu.id
     loop
       continue when _rand(d::text || c.name || 'order') >= c.p * least(v_dow, 1.15);
@@ -1273,11 +1275,11 @@ begin
       values (v_num, 'HISTORY', c.id, c.home_location_id, 'closed', v_at, d, v_at, v_at, c.default_discount_pct, 0)
       returning id into v_so;
       v_sub := 0; v_cogs := 0;
-      for f in select i.id, i.name, i.price, i.std_cost, i.item_type,
-                      case i.name when 'Pineapple' then 0.29 when 'Acai' then 0.27 when 'Coconut' then 0.18 when 'Banana' then 0.17
-                                  when 'Ocean Water' then 0.09 else 0.04 end fw
-               from items i where i.item_type in ('finished','kit') order by i.id loop
-        v_qty := v_total * f.fw * coalesce((c.tilt ->> f.name)::numeric, 1) * (0.85 + 0.30 * _rand(d::text || c.name || f.name));
+      for f in select i.id, i.name, i.barcode, i.price, i.std_cost, i.item_type,
+                      case i.barcode when '12349' then 0.29 when '12345' then 0.27 when '12347' then 0.18 when '12346' then 0.17
+                                  when '12348' then 0.09 else 0.04 end fw
+               from items i where i.item_type in ('finished','kit') and not i.is_secret and i.barcode between '12345' and '12350' order by i.id loop
+        v_qty := v_total * f.fw * coalesce((c.tilt ->> f.barcode)::numeric, 1) * (0.85 + 0.30 * _rand(d::text || c.name || f.name));
         if f.item_type = 'kit' then v_qty := round(v_qty / 12); else v_qty := round(v_qty / 6) * 6; end if;
         continue when v_qty <= 0;
         insert into sales_order_lines (so_id, item_id, qty, unit_price, qty_fulfilled, cogs_amount)
@@ -1322,7 +1324,7 @@ grant execute on function app_role(), is_staff(), my_customer_id(), my_profile()
   complete_production_order(bigint, numeric, numeric, numeric, text, text, timestamptz), cancel_production_order(bigint),
   production_report(date, date), mrp_plan(boolean, text), pnl(date, date), inventory_turnover(date, date),
   sales_summary(date, date, int), top_sellers(date, date, int), sales_by_customer(date, date), daily_item_sales(int, int),
-  dashboard_kpis(), portal_catalog(), portal_place_order(int, date, jsonb, text), portal_my_orders(),
+  dashboard_kpis(), portal_catalog(boolean), portal_place_order(int, date, jsonb, text), portal_my_orders(),
   update_setting(text, numeric), update_item(int, numeric, numeric, int, int), extend_sales_history()
 to authenticated;
 do $$

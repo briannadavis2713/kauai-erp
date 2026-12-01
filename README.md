@@ -17,6 +17,8 @@ purchasing.html       purchase orders    suppliers.html   supplier scorecard
 planning.html         ROP / EOQ / periodic review
 financials.html       P&L, valuation, turnover          reports.html   manager reports
 forecast.html         forecast + what-if  settings.html   settings     about.html   tools used
+help.html             how-to guide       wraps.html      printable can wraps   js/assistant.js  "Ask Mr. Right" chatbot
+sql/update_v2.sql     upgrade an existing database (Açaí, secret drink, Dr. Wright login)
 sql/schema.sql        tables + RLS       sql/functions.sql  business logic, views, policies, realtime
 sql/seed.sql          deterministic starting data       sql/users.sql  optional: creates the 14 logins
 test/                 local test harness (not needed on GitHub Pages, safe to keep)
@@ -45,6 +47,7 @@ If step 4 errors (Supabase occasionally changes its auth tables), create the use
 | Role | Email |
 |------|-------|
 | Manager | `manager@kauaienergy.test` |
+| Professor (manager) | `drwright@kauaienergy.test` |
 | Cashier | `cashier@kauaienergy.test` |
 | Warehouse | `warehouse@kauaienergy.test` |
 | Production | `production@kauaienergy.test` |
@@ -80,6 +83,9 @@ Paste both into `js/config.js`.
 - USB scanner: plug it in, open POS, scan. It types the code and presses Enter.
 - Open the Dashboard on a laptop and the POS on a phone, then ring a sale. The dashboard updates without a refresh.
 - **The night before the demo:** Settings → **Extend sales history to today** (manager).
+
+### Updating a database that's already set up (v2)
+Run `sql/update_v2.sql` in the SQL Editor, then re-run `sql/functions.sql`. This adds the Açaí spelling, the secret drink "Choose the Wright", and Dr. Wright's login (same password as the manager account).
 
 ### Reset the demo data
 Re-run `schema.sql → functions.sql → seed.sql → users.sql` in that order. All data and logins are rebuilt.

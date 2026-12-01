@@ -26,7 +26,7 @@ def pnl_today():
 def mrp(item_name, net_parents='false'):
     return run(f"select week, gross, scheduled_receipts, net_req, planned_qty, order_by from mrp_plan({net_parents}, 'LFL') where item_name = '{item_name}' order by week", MGR)
 
-ACAI, OCEAN, PINE, VAR = iid('Acai'), iid('Ocean Water'), iid('Pineapple'), iid('Island Variety 12-Pack')
+ACAI, OCEAN, PINE, VAR = iid('Açaí'), iid('Ocean Water'), iid('Pineapple'), iid('Island Variety 12-Pack')
 CHI, MIA, PHX = lid('CHI'), lid('MIA'), lid('PHX')
 
 print('\n=== PHASE 1: seed data realism ===')
@@ -40,7 +40,7 @@ dow = run("select extract(isodow from order_date)::int d, round(sum(total)/count
 wk = {r['d']: r['avg_day'] for r in dow}
 check('Weekday > weekend pattern (Fri vs Sun)', wk[5] > 1.5 * wk[7], f"Mon..Sun avg/day: {[wk[i] for i in range(1, 8)]}")
 fl = run("select i.name, sum(l.qty) u from sales_order_lines l join items i on i.id=l.item_id join sales_orders s on s.id=l.so_id where s.channel='HISTORY' and i.item_type='finished' group by 1 order by 2 desc", MGR)
-check('Flavor mix: Pineapple & Acai top, Ocean Water niche', {fl[0]['name'], fl[1]['name']} == {'Pineapple', 'Acai'} and fl[-1]['name'] == 'Ocean Water',
+check('Flavor mix: Pineapple & Acai top, Ocean Water niche', {fl[0]['name'], fl[1]['name']} == {'Pineapple', 'Açaí'} and fl[-1]['name'] == 'Ocean Water',
       ', '.join(f"{r['name']} {r['u']:,.0f}" for r in fl))
 cu = run("select c.name, round(sum(s.total)) t from sales_orders s join customers c on c.id=s.customer_id where s.channel='HISTORY' group by 1 order by 2 desc limit 3", MGR)
 check('Customer mix: Walmart & Amazon biggest', {cu[0]['name'], cu[1]['name']} == {'Walmart', 'Amazon'}, json.dumps(cu))
@@ -60,9 +60,9 @@ check('POS: revenue +$39.90 and tax 8.25% = $3.29, total $43.19', abs(p1['gross_
 check('POS: COGS posted at weighted-average cost (10 x avg)', abs((p1['cogs'] - p0['cogs']) - 10 * before['avg_cost']) < 0.01, f"COGS +{p1['cogs'] - p0['cogs']:.4f} vs 10 x {before['avg_cost']:.4f}")
 check('Valuation drops by the COGS amount', abs((val0 - val1) - (p1['cogs'] - p0['cogs'])) < 0.02, f"{val0:,.2f} -> {val1:,.2f}")
 
-g0 = mrp('Acai Flavoring')
+g0 = mrp('Açaí Flavoring')
 so = one(f"""select create_sales_order((select id from customers where name='Target'), {CHI}, current_date + 8, '[{{"item_id":{ACAI},"qty":2000}}]'::jsonb) r""", CASH)['r']
-g1 = mrp('Acai Flavoring')
+g1 = mrp('Açaí Flavoring')
 dg = [round(float(b['gross']) - float(a['gross']), 4) for a, b in zip(g0, g1)]
 check('MRP: a 2,000-can Acai sales order adds 2,000 x 0.008 = 16 L Acai Flavoring gross requirement in week 2', abs(dg[1] - 16) < 1e-6, f"delta by week {dg}")
 seven = one("select s.id from sales_orders s join customers c on c.id=s.customer_id where c.name='Circle K' and s.status='backordered'", MGR)['id']
@@ -123,7 +123,7 @@ check('Order Sent -> Received -> Closed', one(f"select status from purchase_orde
 newpo = one(f"""select create_purchase_order((select id from suppliers where name='Summit Caffeine Supply'), {PHX}, '[{{"item_id":{iid('Caffeine (Anhydrous)')},"qty":1000}}]'::jsonb) r""", WH)['r']
 check('New caffeine PO expected in 21 days', (date.fromisoformat(newpo['expected_date']) - date.today()).days in (20, 21, 22), json.dumps(newpo))
 
-it = one("select * from v_item_planning where name = 'Acai'", MGR)
+it = one("select * from v_item_planning where name = 'Açaí'", MGR)
 S, H = it['ordering_cost'], it['unit_cost'] * it['holding_pct']
 D = it['avg_daily'] * 365
 eoq = math.sqrt(2 * D * S / H)
@@ -167,7 +167,7 @@ check('Order-by date = bucket start date - lead time', (date.fromisoformat(wk['o
 sug = one(f"select create_po_from_suggestion({iid('Pineapple Flavoring')}, {sum(nr)}) r", WH)['r']
 rows2 = mrp('Pineapple Flavoring')
 check('"Create PO from suggestion" -> scheduled receipt -> net requirement drops', sum(float(r['net_req']) for r in rows2) < sum(nr), f"{sug['po_number']} due {sug['expected_date']}; net {sum(nr):.1f} -> {sum(float(r['net_req']) for r in rows2):.1f} (remaining = need before the PO can arrive)")
-full = mrp('Acai Flavoring', 'true')
+full = mrp('Açaí Flavoring', 'true')
 check('Multi-level mode (net finished goods first) runs', len(full) == 4)
 
 print('\n=== PHASE 6: financials & reports ===')

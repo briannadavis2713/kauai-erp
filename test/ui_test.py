@@ -47,7 +47,7 @@ def close_modals(pg):
     for _ in range(3):
         if pg.query_selector('.modal-bg'): pg.keyboard.press('Escape'); time.sleep(0.15)
 
-PAGES = ['dashboard', 'pos', 'sales-orders', 'returns', 'inventory', 'labels', 'production', 'mrp', 'purchasing', 'suppliers', 'planning', 'financials', 'reports', 'forecast', 'settings', 'about']
+PAGES = ['dashboard', 'pos', 'sales-orders', 'returns', 'inventory', 'labels', 'production', 'mrp', 'purchasing', 'suppliers', 'planning', 'financials', 'reports', 'forecast', 'settings', 'about', 'help', 'wraps']
 
 with sync_playwright() as p:
     br = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
@@ -62,6 +62,25 @@ with sync_playwright() as p:
         bad = 'Something went wrong' in txt or len(txt) < 80
         pg.screenshot(path=f'{SHOTS}/{name}.png', full_page=True)
         check(f'{name}.html renders without errors', not bad and len(errors) == n0, (errors[n0:] or [txt[:120]])[0] if (bad or len(errors) > n0) else f'{len(txt)} chars')
+
+    print('\n=== Ask Mr. Right assistant ===')
+    pg.goto(BASE + 'dashboard.html'); settle(pg)
+    pg.click('#kai-btn')
+    for q, expect in [('How many Açaí in Chicago?', 'on hand'), ('how many acai in chicago', 'Chicago'), ('What is EOQ?', 'Economic Order Quantity'),
+                      ('How do I process a return?', 'Return qty'), ('What is below reorder point?', 'at or below'), ('Sales today', 'Net sales today'),
+                      ('Which supplier should we replace?', 'Summit'), ('What does MRP say to buy?', 'say buy'), ('EOQ for caffeine', 'EOQ ='), ('Is there a secret drink?', 'Choose the Wright')]:
+        n = len(pg.query_selector_all('#kai .msg.bot'))
+        pg.fill('#kai input', q); pg.press('#kai input', 'Enter')
+        pg.wait_for_function(f"document.querySelectorAll('#kai .msg.bot').length > {n} && !document.querySelector('#kai .msg.bot:last-child').innerText.includes('checking')", timeout=8000)
+        a = pg.inner_text('#kai .msg.bot:last-child')
+        check(f'Mr. Right: "{q}"', all(w in a.lower() for w in expect.lower().split()) if expect == 'say buy' else expect.lower() in a.lower(), a.replace('\n', ' ')[:110])
+    pg.screenshot(path=f'{SHOTS}/kai.png')
+    pg.click('#kai .kh button')
+
+    print('\n=== Dr. Wright login ===')
+    cw = br.new_context(); route(cw); dw = new_page(cw, 'drwright'); login(dw, 'drwright@kauaienergy.test')
+    check('Dr. Wright signs in as manager', 'Dr. Wright' in dw.inner_text('.user-chip') and 'financials.html' in dw.eval_on_selector_all('.nav a', 'as => as.map(a => a.getAttribute("href")).join(" ")'))
+    cw.close()
 
     print('\n=== Role-based navigation ===')
     for email, allowed, denied in [('cashier@kauaienergy.test', 'pos', 'financials'), ('warehouse@kauaienergy.test', 'purchasing', 'settings'), ('production@kauaienergy.test', 'production', 'pos')]:
@@ -179,9 +198,9 @@ with sync_playwright() as p:
     c5.close()
 
     print('\n=== Manager: settings drive calculations; what-if; payables ===')
-    pg.goto(BASE + 'planning.html'); settle(pg); eoq0 = one("select round(eoq) e from v_item_planning where name='Acai'")['e']
+    pg.goto(BASE + 'planning.html'); settle(pg); eoq0 = one("select round(eoq) e from v_item_planning where name='Açaí'")['e']
     pg.goto(BASE + 'settings.html'); settle(pg); pg.fill('[data-key="ordering_cost"]', '150'); pg.click('[data-save="ordering_cost"]'); toast_text(pg)
-    eoq1 = one("select round(eoq) e from v_item_planning where name='Acai'")['e']
+    eoq1 = one("select round(eoq) e from v_item_planning where name='Açaí'")['e']
     check('Changing ordering cost in Settings changes EOQ (×√2)', abs(eoq1 / eoq0 - 2 ** 0.5) < 0.01, f'{eoq0} -> {eoq1}')
     pg.fill('[data-key="ordering_cost"]', '75'); pg.click('[data-save="ordering_cost"]'); toast_text(pg)
     pg.goto(BASE + 'forecast.html'); settle(pg)
@@ -195,11 +214,17 @@ with sync_playwright() as p:
     print('\n=== Customer portal ===')
     c6 = br.new_context(viewport={'width': 1440, 'height': 900}); route(c6); cu = new_page(c6, 'customer'); login(cu, 'walmart@customer.test')
     check('Customer lands on the portal', 'portal.html' in cu.url)
-    settle(cu); cu.click('[data-add]'); cu.click('#place'); cu.wait_for_selector('.modal-h:has-text("Order placed")', timeout=6000)
+    settle(cu)
+    check('Secret drink is hidden from the normal catalog', 'Choose the Wright' not in cu.inner_text('#cat'))
+    cu.click('#psst'); cu.wait_for_selector('.modal-h:has-text("Secret Menu")'); cu.screenshot(path=f'{SHOTS}/secret_menu.png')
+    cu.click('.modal-f .btn.coral'); time.sleep(0.3)
+    check('Secret menu adds Choose the Wright to the cart', 'Choose the Wright' in cu.inner_text('#cart'))
+    cu.click('[data-add]'); cu.click('#place'); cu.wait_for_selector('.modal-h:has-text("Order placed")', timeout=6000)
     web = re.search(r'WEB-\d+', cu.inner_text('.modal')).group(0); close_modals(cu); settle(cu)
     cu.screenshot(path=f'{SHOTS}/portal.png', full_page=True)
     s = one(f"select s.channel, s.status, c.name from sales_orders s join customers c on c.id=s.customer_id where so_number='{web}'")
     check('Portal order becomes a sales order in the main system', s and s['channel'] == 'PORTAL' and s['name'] == 'Walmart', json.dumps(s))
+    check('Portal order includes the secret drink', one(f"select count(*) n from sales_order_lines l join items i on i.id=l.item_id join sales_orders s on s.id=l.so_id where s.so_number='{web}' and i.barcode='12351'")['n'] == 1)
     cu.goto(BASE + 'dashboard.html'); cu.wait_for_url(re.compile('portal'), timeout=5000); check('Customer cannot open staff pages (redirected)', 'portal.html' in cu.url)
     pg.goto(BASE + 'sales-orders.html'); settle(pg); check('Manager sees the portal order', web in pg.inner_text('#page'))
     c6.close()

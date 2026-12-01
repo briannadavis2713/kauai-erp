@@ -21,7 +21,8 @@
   }
 
   async function report() {
-    const r = await App.rpc('production_report', { p_start: range.s, p_end: range.e });
+    const [r, list] = await Promise.all([App.rpc('production_report', { p_start: range.s, p_end: range.e }),
+      App.select('v_production', (q) => q.eq('status', 'completed').gte('completed_at', range.s).lte('completed_at', range.e + 'T23:59:59').order('completed_at', { ascending: false }))]);
     const k = (l, v, s, c = '') => `<div class="kpi ${c}"><div class="lbl">${l}</div><div class="val">${v}</div><div class="sub">${s}</div></div>`;
     return `<div class="card-b"><div class="row" style="margin-bottom:14px"><label class="f">From<input type="date" id="rs" value="${range.s}"></label><label class="f">To<input type="date" id="re" value="${range.e}"></label>
       <div class="seg" id="pre"><button data-d="7">7 days</button><button data-d="30">30 days</button><button data-d="90">90 days</button><button data-d="214">All history</button></div></div>
@@ -34,7 +35,14 @@
       <div class="grid g-2-1"><div class="table-wrap"><h3 style="margin-bottom:8px">By item</h3><table class="t"><thead><tr><th>Item</th><th class="num">Orders</th><th class="num">Started</th><th class="num">Good</th><th class="num">Rework</th><th class="num">Scrap</th><th class="num">Yield</th><th class="num">Scrap rate</th><th class="num">Cycle</th><th class="num">On time</th><th class="num">Unit cost</th></tr></thead><tbody>
         ${r.by_item.map((b) => `<tr><td>${esc(b.item)}</td><td class="num">${b.orders}</td><td class="num">${fmt.num(b.started)}</td><td class="num">${fmt.num(b.good)}</td><td class="num">${fmt.num(b.rework)}</td><td class="num">${fmt.num(b.scrap)}</td>
           <td class="num">${fmt.pct(b.yield_pct, 2)}</td><td class="num ${b.scrap_rate_pct > 2 ? 'late' : ''}">${fmt.pct(b.scrap_rate_pct, 2)}</td><td class="num">${b.avg_cycle_hours} h</td><td class="num">${fmt.pct(b.on_time_pct, 0)}</td><td class="num">${fmt.money(b.unit_cost, 4)}</td></tr>`).join('') || '<tr><td colspan="11" class="muted">No completed orders in range.</td></tr>'}</tbody></table></div>
-        <div><h3 style="margin-bottom:8px">Scrap by reason code</h3><div style="height:260px"><canvas id="scrapChart"></canvas></div></div></div></div>
+        <div><h3 style="margin-bottom:8px">Scrap by reason code</h3><div style="height:260px"><canvas id="scrapChart"></canvas></div></div></div>
+      <h3 style="margin:22px 0 8px">Orders completed ${fmt.date(range.s)} – ${fmt.date(range.e)} (${list.length})</h3>
+      <div class="table-wrap scroll-y"><table class="t compact"><thead><tr><th>Order</th><th>Item</th><th class="num">Started</th><th class="num">Good</th><th class="num">Rework</th><th class="num">Scrap</th><th>Reason</th>
+        <th class="num">Yield</th><th>Started at</th><th>Finished at</th><th class="num">Cycle</th><th>On time?</th><th class="num">Unit cost</th></tr></thead><tbody>
+        ${list.map((w) => `<tr><td class="mono">${esc(w.wo_number)}</td><td>${esc(w.item_name)}</td><td class="num">${fmt.num(w.qty_planned)}</td><td class="num">${fmt.num(w.qty_good)}</td>
+          <td class="num">${fmt.num(w.qty_rework)}</td><td class="num">${fmt.num(w.qty_scrap)}</td><td class="small">${esc(w.scrap_reason || '')}</td><td class="num">${fmt.pct(w.yield_pct)}</td>
+          <td class="nowrap">${fmt.dt(w.started_at)}</td><td class="nowrap">${fmt.dt(w.completed_at)}</td><td class="num">${w.cycle_hours} h</td>
+          <td>${w.on_time ? badge('completed', 'On time') : badge('cancelled', 'Late').replace('b-gray', 'b-red')}</td><td class="num">${fmt.money(w.unit_cost, 4)}</td></tr>`).join('') || '<tr><td colspan="13" class="muted">No completed orders in this range.</td></tr>'}</tbody></table></div></div>
       <script type="text/json" id="scrapData">${JSON.stringify(r.scrap_by_reason)}</script>`;
   }
 

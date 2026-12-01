@@ -1,3 +1,6 @@
+/* Display fonts for can wraps & book (SIL Open Font License) */
+@font-face { font-family: 'Anton'; src: url('fonts/Anton-Regular.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'Archivo Black'; src: url('fonts/ArchivoBlack-Regular.ttf') format('truetype'); font-display: swap; }
 /* Kauai Energy ERP — tropical-but-professional theme (teal + coral) */
 :root {
   --teal-900: #0b3b3c; --teal-800: #0e4d4f; --teal-700: #0f6466; --teal-600: #0f7b7c; --teal-500: #14a3a1; --teal-100: #d5f1ef; --teal-50: #edf8f7;

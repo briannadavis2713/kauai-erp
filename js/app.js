@@ -41,6 +41,7 @@
     { group: 'Operations' },
     { page: 'inventory', href: 'inventory.html', label: 'Inventory', icon: 'inventory', roles: STAFF },
     { page: 'labels', href: 'labels.html', label: 'Barcode Labels', icon: 'barcode', roles: STAFF },
+    { page: 'wraps', href: 'wraps.html', label: 'Can Wraps', icon: 'print', roles: STAFF },
     { page: 'production', href: 'production.html', label: 'Production Orders', icon: 'production', roles: ['production', 'warehouse'] },
     { page: 'mrp', href: 'mrp.html', label: 'MRP', icon: 'mrp', roles: ['production', 'warehouse'] },
     { group: 'Purchasing' },
@@ -53,6 +54,7 @@
     { page: 'forecast', href: 'forecast.html', label: 'Forecast & What-If', icon: 'forecast', roles: ['warehouse', 'production'] },
     { group: 'System' },
     { page: 'settings', href: 'settings.html', label: 'Settings', icon: 'settings', roles: [] },
+    { page: 'help', href: 'help.html', label: 'How-To Guide', icon: 'orders', roles: STAFF },
     { page: 'about', href: 'about.html', label: 'About this System', icon: 'about', roles: STAFF }
   ];
   const canSee = (item, role) => role === 'manager' || item.roles.includes(role);
@@ -94,7 +96,7 @@
     POS: ['POS', 'b-coral'], SO: ['Sales order', 'b-teal'], PORTAL: ['Portal', 'b-blue'], HISTORY: ['History', 'b-gray']
   };
   const badge = (s, label) => { const [l, c] = STATUS[s] || [s, 'b-gray']; return `<span class="badge ${c}">${esc(label || l)}</span>`; };
-  const FLAVOR = { 'Acai': '#6d2a6b', 'Banana': '#d9a400', 'Coconut': '#8b6a4f', 'Ocean Water': '#2f86c9', 'Pineapple': '#ef9a2a', 'Island Variety 12-Pack': '#f26b55' };
+  const FLAVOR = { 'Açaí': '#6d2a6b', 'Choose the Wright': '#5a3825', 'Banana': '#d9a400', 'Coconut': '#8b6a4f', 'Ocean Water': '#2f86c9', 'Pineapple': '#ef9a2a', 'Island Variety 12-Pack': '#f26b55' };
   const swatch = (name) => FLAVOR[name] || '#0f7b7c';
 
   // ---------------- toasts & modals ----------------
@@ -137,14 +139,15 @@
         actions: [{ label: 'Cancel', onClick: (c) => { c(); res(false); } }, { label: okLabel, cls, onClick: (c) => { c(); res(true); } }] });
     });
   }
-  function printHTML(html, title = 'Print') {
+  function printHTML(html, title = 'Print', css = '') {
     const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
     document.body.appendChild(f);
     const href = new URL('css/styles.css', location.href).href;
     f.contentDocument.open();
-    f.contentDocument.write(`<!doctype html><html><head><title>${esc(title)}</title><link rel="stylesheet" href="${href}"><style>body{background:#fff;padding:12px}</style></head><body>${html}</body></html>`);
+    f.contentDocument.write(`<!doctype html><html><head><title>${esc(title)}</title><link rel="stylesheet" href="${href}"><style>body{background:#fff;padding:12px}${css}</style></head><body>${html}</body></html>`);
     f.contentDocument.close();
-    setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 1500); }, 400);
+    const go = () => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 1500); };
+    setTimeout(() => { const fs = f.contentDocument.fonts; (fs && fs.ready ? Promise.race([fs.ready, new Promise((r) => setTimeout(r, 2500))]) : Promise.resolve()).then(go); }, 500);
   }
   const loaded = {};
   function loadScript(src) {
@@ -311,6 +314,7 @@
       await loadRefs();
       const pageEl = document.getElementById('page');
       await o.render(pageEl);
+      if (window.Assistant) try { window.Assistant.mount(); } catch (e) { console.error(e); }
       subscribe(o.realtime, async (p) => { try { if (p.table === 'settings' || p.table === 'suppliers') await loadRefs(); await (o.onChange || o.render)(pageEl, p); } catch (e) { console.error(e); } });
     } catch (e) {
       console.error(e);

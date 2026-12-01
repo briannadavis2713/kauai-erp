@@ -48,12 +48,15 @@ insert into suppliers (name, category, contact_name, email, phone, address, lead
 
 -- ---------- Items ----------
 insert into items (barcode, name, item_type, category, uom, price, std_cost, lead_time_days, supplier_id, description) values
- ('12345','Acai',        'finished','Energy drink','can', 3.99, 0, 2, null, 'Acai berry energy drink, 12 oz'),
+ ('12345','Açaí',        'finished','Energy drink','can', 3.99, 0, 2, null, 'Açaí berry energy drink, 12 oz'),
  ('12346','Banana',      'finished','Energy drink','can', 3.99, 0, 2, null, 'Banana energy drink, 12 oz'),
  ('12347','Coconut',     'finished','Energy drink','can', 3.99, 0, 2, null, 'Coconut energy drink, 12 oz'),
  ('12348','Ocean Water', 'finished','Energy drink','can', 3.99, 0, 2, null, 'Mineral sea-salt electrolyte energy drink, 12 oz'),
  ('12349','Pineapple',   'finished','Energy drink','can', 3.99, 0, 2, null, 'Pineapple energy drink, 12 oz'),
- ('12350','Island Variety 12-Pack','kit','Variety pack','pack', 44.99, 0, 1, null, '3 Acai, 3 Pineapple, 2 Banana, 2 Coconut, 2 Ocean Water');
+ ('12350','Island Variety 12-Pack','kit','Variety pack','pack', 44.99, 0, 1, null, '3 Açaí, 3 Pineapple, 2 Banana, 2 Coconut, 2 Ocean Water');
+-- Secret menu drink (hidden from the normal customer catalog)
+insert into items (barcode, name, item_type, category, uom, price, std_cost, lead_time_days, supplier_id, is_secret, description) values
+ ('12351','Choose the Wright','finished','Secret menu','can', 4.99, 0, 2, null, true, 'Secret menu: Lindt-inspired milk-chocolate truffle energy drink, 12 oz');
 
 insert into items (barcode, name, item_type, category, uom, price, std_cost, supplier_id, description)
 select v.barcode, v.name, 'component', v.cat, v.uom, 0, v.cost, s.id, v.descr
@@ -61,7 +64,7 @@ from (values
  ('20001','12 oz Aluminum Can',          'Packaging','ea', 0.14,   'Pacific Can Co.',        'Printed-blank 12 oz aluminum can'),
  ('20002','Can Lid (202 end)',           'Packaging','ea', 0.05,   'Pacific Can Co.',        'Stay-on-tab aluminum lid'),
  ('20003','Purified Water',              'Ingredient','L', 0.02,   'Aloha Pure Water',       'RO purified water, bulk tote'),
- ('20004','Acai Flavoring',              'Flavor',   'L',  25.00,  'Tropic Flavor Labs',     'Natural acai flavor concentrate'),
+ ('20004','Açaí Flavoring',              'Flavor',   'L',  25.00,  'Tropic Flavor Labs',     'Natural açaí flavor concentrate'),
  ('20005','Banana Flavoring',            'Flavor',   'L',  22.00,  'Tropic Flavor Labs',     'Natural banana flavor concentrate'),
  ('20006','Coconut Flavoring',           'Flavor',   'L',  24.00,  'Tropic Flavor Labs',     'Natural coconut flavor concentrate'),
  ('20007','Ocean Mineral & Sea Salt Blend','Flavor', 'g',  0.05,   'Tropic Flavor Labs',     'Deep-ocean mineral and sea salt electrolyte blend'),
@@ -71,14 +74,16 @@ from (values
  ('20011','Amino Acid Blend (Taurine/L-Theanine)','Active','g',0.06,'VitaBlend Nutrition',   'Taurine + L-theanine blend'),
  ('20012','Citric Acid',                 'Ingredient','g', 0.004,  'Tropic Flavor Labs',     'Food-grade citric acid'),
  ('20013','Cane Sugar',                  'Ingredient','kg',0.95,   'Tropic Flavor Labs',     'Granulated cane sugar'),
- ('20014','Label Sleeve - Acai',         'Packaging','ea', 0.06,   'Island Pack Solutions',  'Shrink sleeve label'),
+ ('20014','Label Sleeve - Açaí',         'Packaging','ea', 0.06,   'Island Pack Solutions',  'Shrink sleeve label'),
  ('20015','Label Sleeve - Banana',       'Packaging','ea', 0.06,   'Island Pack Solutions',  'Shrink sleeve label'),
  ('20016','Label Sleeve - Coconut',      'Packaging','ea', 0.06,   'Island Pack Solutions',  'Shrink sleeve label'),
  ('20017','Label Sleeve - Ocean Water',  'Packaging','ea', 0.06,   'Island Pack Solutions',  'Shrink sleeve label'),
  ('20018','Label Sleeve - Pineapple',    'Packaging','ea', 0.06,   'Island Pack Solutions',  'Shrink sleeve label'),
  ('20019','4-Pack Carton',               'Packaging','ea', 0.22,   'Island Pack Solutions',  'Retail 4-pack carton (promo packs)'),
  ('20020','12-Pack Carton',              'Packaging','ea', 0.55,   'Island Pack Solutions',  'Variety 12-pack carton'),
- ('20021','24-Count Shipping Case',      'Packaging','ea', 0.48,   'Island Pack Solutions',  'Corrugated shipping case, 24 cans')
+ ('20021','24-Count Shipping Case',      'Packaging','ea', 0.48,   'Island Pack Solutions',  'Corrugated shipping case, 24 cans'),
+ ('20022','Chocolate Truffle Flavoring', 'Flavor',   'L',  28.00,  'Tropic Flavor Labs',     'Milk-chocolate truffle flavor concentrate (secret menu)'),
+ ('20023','Label Sleeve - Choose the Wright','Packaging','ea', 0.06,'Island Pack Solutions', 'Shrink sleeve label (secret menu)')
 ) v(barcode, name, cat, uom, cost, sup, descr) join suppliers s on s.name = v.sup;
 
 -- ---------- Bills of material (single level per parent) ----------
@@ -94,12 +99,13 @@ where p.item_type = 'finished';
 insert into bom (parent_item_id, component_item_id, qty_per)
 select p.id, c.id, v.qty
 from (values
-  ('Acai','Acai Flavoring',0.008), ('Acai','Label Sleeve - Acai',1),
+  ('Açaí','Açaí Flavoring',0.008), ('Açaí','Label Sleeve - Açaí',1),
   ('Banana','Banana Flavoring',0.008), ('Banana','Label Sleeve - Banana',1),
   ('Coconut','Coconut Flavoring',0.008), ('Coconut','Label Sleeve - Coconut',1),
   ('Ocean Water','Ocean Mineral & Sea Salt Blend',2.0), ('Ocean Water','Label Sleeve - Ocean Water',1),
   ('Pineapple','Pineapple Flavoring',0.008), ('Pineapple','Label Sleeve - Pineapple',1),
-  ('Island Variety 12-Pack','Acai',3), ('Island Variety 12-Pack','Pineapple',3), ('Island Variety 12-Pack','Banana',2),
+  ('Choose the Wright','Chocolate Truffle Flavoring',0.008), ('Choose the Wright','Label Sleeve - Choose the Wright',1),
+  ('Island Variety 12-Pack','Açaí',3), ('Island Variety 12-Pack','Pineapple',3), ('Island Variety 12-Pack','Banana',2),
   ('Island Variety 12-Pack','Coconut',2), ('Island Variety 12-Pack','Ocean Water',2), ('Island Variety 12-Pack','12-Pack Carton',1)
 ) v(parent, comp, qty) join items p on p.name = v.parent join items c on c.name = v.comp;
 
@@ -131,6 +137,7 @@ select v.email, v.role, v.full_name, c.id, l.id from (values
  ('cashier@kauaienergy.test',   'cashier',    'Noah Keawe',      null, 'CHI'),
  ('warehouse@kauaienergy.test', 'warehouse',  'Mele Kapule',     null, 'PHX'),
  ('production@kauaienergy.test','production', 'Ikaika Palakiko', null, 'PHX'),
+ ('drwright@kauaienergy.test',  'manager',    'Dr. Wright',      null, 'PHX'),
  ('walmart@customer.test',    'customer', 'Walmart buyer',     'Walmart',     'AUS'),
  ('amazon@customer.test',     'customer', 'Amazon buyer',      'Amazon',      'SEA'),
  ('costco@customer.test',     'customer', 'Costco buyer',      'Costco',      'CHI'),
@@ -152,14 +159,14 @@ do $$
 declare f record; d date; k int := 0; v_qty numeric; v_scrap numeric; v_rew numeric; v_start timestamptz; v_hours numeric;
         v_due timestamptz; v_late numeric; v_base numeric; v_sr text; v_rr text; v_key text; v_cost numeric;
 begin
-  for f in select i.*, row_number() over (order by i.id) rn from items i where i.item_type in ('finished','kit') loop
+  for f in select i.*, row_number() over (order by i.id) rn from items i where i.item_type in ('finished','kit') and not i.is_secret loop
     for d in select generate_series((current_date - interval '7 months')::date + f.rn::int, current_date - 4,
                                     case when f.item_type = 'kit' then interval '14 days' else interval '7 days' end)::date loop
       v_key := f.name || d::text;
-      v_base := case f.name when 'Acai' then 0.010 when 'Banana' then 0.022 when 'Coconut' then 0.012 when 'Ocean Water' then 0.028
+      v_base := case f.name when 'Açaí' then 0.010 when 'Banana' then 0.022 when 'Coconut' then 0.012 when 'Ocean Water' then 0.028
                             when 'Pineapple' then 0.009 else 0.004 end;
       v_qty := case when f.item_type = 'kit' then 200 + 50 * floor(_rand(v_key || 'q') * 6)
-                    else 100 * round((case f.name when 'Pineapple' then 30 when 'Acai' then 28 when 'Coconut' then 19 when 'Banana' then 18 else 10 end)
+                    else 100 * round((case f.name when 'Pineapple' then 30 when 'Açaí' then 28 when 'Coconut' then 19 when 'Banana' then 18 else 10 end)
                                       * (1 + 0.32 * cos(2 * pi() * (extract(doy from d) - 196) / 365.0)) * (1 + 0.0016 * (d - date '2026-05-01'))
                                       * (0.85 + 0.3 * _rand(v_key || 'q'))) end;
       v_scrap := round(v_qty * v_base * (0.4 + 1.2 * _rand(v_key || 's')));
@@ -214,7 +221,7 @@ begin
       returning id into v_po;
       v_val := 0;
       for it in select i.*, coalesce(u.avg_daily, 0) ad from items i left join v_item_usage u on u.item_id = i.id
-                where i.supplier_id = s.id order by i.id loop
+                where i.supplier_id = s.id and (coalesce(u.avg_daily, 0) > 0 or i.name = '4-Pack Carton') order by i.id loop
         v_qty := case when it.name = '4-Pack Carton' then 1500
                       else greatest(ceil(it.ad * s.cad * (0.9 + 0.2 * _rand(v_key || it.name)) / 10) * 10, 10) end;
         v_rcv := case when v_short and _rand(v_key || it.name || 's') < 0.7 then round(v_qty * (s.short_min + (1 - s.short_min) * _rand(v_key || it.name || 'f'))) else v_qty end;
@@ -249,13 +256,13 @@ begin
   for r in select i.*, coalesce(u.avg_daily, 0) ad from items i left join v_item_usage u on u.item_id = i.id where i.item_type = 'component' loop
     v_cover := case r.name
       when '12 oz Aluminum Can' then 34 when 'Can Lid (202 end)' then 9 when 'Purified Water' then 26
-      when 'Acai Flavoring' then 19 when 'Banana Flavoring' then 23 when 'Coconut Flavoring' then 27
+      when 'Açaí Flavoring' then 19 when 'Banana Flavoring' then 23 when 'Coconut Flavoring' then 27
       when 'Ocean Mineral & Sea Salt Blend' then 32 when 'Pineapple Flavoring' then 13 when 'Caffeine (Anhydrous)' then 7
       when 'B-Vitamin Premix' then 31 when 'Amino Acid Blend (Taurine/L-Theanine)' then 28 when 'Citric Acid' then 48
-      when 'Cane Sugar' then 33 when 'Label Sleeve - Acai' then 9 when 'Label Sleeve - Banana' then 30
+      when 'Cane Sugar' then 33 when 'Label Sleeve - Açaí' then 9 when 'Label Sleeve - Banana' then 30
       when 'Label Sleeve - Coconut' then 34 when 'Label Sleeve - Ocean Water' then 38 when 'Label Sleeve - Pineapple' then 26
       when '12-Pack Carton' then 30 when '24-Count Shipping Case' then 36 else 0 end;
-    v_qty := case when r.name = '4-Pack Carton' then 1800
+    v_qty := case when r.name = '4-Pack Carton' then 1800 when r.name = 'Chocolate Truffle Flavoring' then 24 when r.name = 'Label Sleeve - Choose the Wright' then 3000
                   when r.uom in ('ea','g') then round(r.ad * v_cover) else round(r.ad * v_cover, 1) end;
     perform _post_inv(r.id, v_phx, v_qty, round(r.std_cost * (0.97 + 0.06 * _rand(r.name || 'oc')), 6), 'OPENING', null, 'OPEN', null, 'onhand', 'Go-live opening balance');
   end loop;
@@ -272,7 +279,8 @@ begin
         when r.name = 'Pineapple' and v_loc.code = 'CHI' then 6
         else 20 + round(15 * _rand(r.name || v_loc.code || 'cov')) end;
       v_qty := case when r.item_type = 'kit' then round(v_locdaily * v_cover) else round(v_locdaily * v_cover / 6) * 6 end;
-      if v_loc.code = 'PHX' then   -- plant also holds fresh production for the network
+      if r.is_secret then v_qty := case when v_loc.code = 'PHX' then 600 else 144 end; end if;   -- launch stock for the secret drink
+      if v_loc.code = 'PHX' and not r.is_secret then   -- plant also holds fresh production for the network
         v_qty := v_qty + case when r.item_type = 'kit' then 60 else 1200 end;
       end if;
       if v_qty > 0 then
@@ -321,7 +329,7 @@ begin
   select avg_daily into u_pf from v_item_usage where item_id = (select id from items where name = 'Pineapple Flavoring');
   select avg_daily into u_water from v_item_usage where item_id = (select id from items where name = 'Purified Water');
   select avg_daily into u_lab from v_item_usage where item_id = (select id from items where name = 'Label Sleeve - Coconut');
-  select avg_daily into u_acai_lab from v_item_usage where item_id = (select id from items where name = 'Label Sleeve - Acai');
+  select avg_daily into u_acai_lab from v_item_usage where item_id = (select id from items where name = 'Label Sleeve - Açaí');
 
   -- lids: ordered 5 days ago, due in 9 days
   perform create_purchase_order((select id from suppliers where name = 'Pacific Can Co.'), v_phx,
@@ -342,7 +350,7 @@ begin
   -- labels: partially received (status partial)
   v := create_purchase_order((select id from suppliers where name = 'Island Pack Solutions'), v_phx,
     jsonb_build_array(jsonb_build_object('item_id', (select id from items where name = 'Label Sleeve - Coconut'), 'qty', ceil(u_lab * 21 / 100) * 100),
-                      jsonb_build_object('item_id', (select id from items where name = 'Label Sleeve - Acai'), 'qty', ceil(u_acai_lab * 21 / 100) * 100)),
+                      jsonb_build_object('item_id', (select id from items where name = 'Label Sleeve - Açaí'), 'qty', ceil(u_acai_lab * 21 / 100) * 100)),
     current_date - 16, 'manual', null);
   perform receive_po((v->>'po_id')::bigint, v_phx,
     jsonb_build_array(jsonb_build_object('po_line_id', (select id from po_lines where po_id = (v->>'po_id')::bigint order by id limit 1),
@@ -391,7 +399,7 @@ begin
   v := create_production_order((select id from items where name = 'Pineapple'), v_phx, 3000, now() + interval '20 hours', 'Weekly Pineapple run');
   perform issue_production_order((v->>'wo_id')::bigint);
   update production_orders set started_at = now() - interval '3 hours', created_at = now() - interval '1 day' where id = (v->>'wo_id')::bigint;
-  perform create_production_order((select id from items where name = 'Acai'), v_phx, 3600, now() + interval '2 days', 'Weekly Acai run');
+  perform create_production_order((select id from items where name = 'Açaí'), v_phx, 3600, now() + interval '2 days', 'Weekly Açaí run');
   perform create_production_order((select id from items where name = 'Island Variety 12-Pack'), v_phx, 300, now() + interval '3 days', 'Costco variety build');
 end $$;
 
