@@ -1,0 +1,63 @@
+=== Smoke test: every page as manager ===
+PASS  dashboard.html renders without errors   [2657 chars]
+PASS  pos.html renders without errors   [906 chars]
+PASS  sales-orders.html renders without errors   [2313 chars]
+PASS  returns.html renders without errors   [2995 chars]
+PASS  inventory.html renders without errors   [1199 chars]
+PASS  labels.html renders without errors   [1885 chars]
+PASS  production.html renders without errors   [710 chars]
+PASS  mrp.html renders without errors   [3260 chars]
+PASS  purchasing.html renders without errors   [970 chars]
+PASS  suppliers.html renders without errors   [1413 chars]
+PASS  planning.html renders without errors   [2909 chars]
+PASS  financials.html renders without errors   [3312 chars]
+PASS  reports.html renders without errors   [2602 chars]
+PASS  forecast.html renders without errors   [2384 chars]
+PASS  settings.html renders without errors   [5617 chars]
+PASS  about.html renders without errors   [4108 chars]
+=== Role-based navigation ===
+PASS  cashier: sees pos, blocked from financials   [dashboard.html, pos.html, sales-orders.html, returns.html, inventory.html, labels.html, about.html]
+PASS  warehouse: sees purchasing, blocked from settings   [dashboard.html, sales-orders.html, returns.html, inventory.html, labels.html, production.html, mrp.html, purchasing.html, suppliers.html, planning.html, forecast.html, about.html]
+PASS  production: sees production, blocked from pos   [dashboard.html, inventory.html, labels.html, production.html, mrp.html, purchasing.html, suppliers.html, planning.html, forecast.html, about.html]
+=== POS flow (cashier): scan, cart, discount, checkout, receipt ===
+PASS  Scan-to-add: 3 Acai scans (2 typed + 1 USB-wedge) and 1 Pineapple   [rows=2 acai qty=3]
+PASS  Totals show 10% discount and 8.25% tax   [Subtotal (4 items)	$15.96 | Discount (10%)	−$1.60 | Sales tax (8.25% · from Settings)	$1.18 | Total	$15.54]
+PASS  Checkout: receipt printed with barcode; Chicago Acai on-hand −3   [POS-100001: 4728.0 -> 4725.0]
+=== Realtime: manager dashboard refreshes after the cashier sale ===
+PASS  Dashboard 'Today's sales' updates via realtime callback (no reload)   [$4,451.80 -> $4,455.79]
+=== Returns & exchange (cashier) ===
+PASS  Quality-failure return → quarantine; exchange issues Banana; RMA created   [Refund for returned items (incl. tax)	$3.89 | Exchange items (incl. tax)	$3.89 | Even exchange	$0.00]
+=== Sales order: create → fulfill → close (cashier) ===
+PASS  New sales order placed with live availability shown   [SO-50021 · 1,247 available]
+PASS  Fulfill → status Fulfilled   [fulfilled]
+PASS  Close → status Closed
+PASS  Fulfilling a Miami order with no Ocean Water → backorder modal with promise date   [SO-50007: partially shipped ×  Shipped 934 units ($3,890.66). The rest is on backorder:  ITEM	BACKORDERED	ESTIMATED AVAILABLE	BASED ON Ocean Water	42	Dec 2, 202]
+=== Warehouse: transfer, cycle count, scan-to-receive, PO receive/close ===
+PASS  Transfer 120 Ocean Water Phoenix → Miami   [Moved 120 at $0.5299/unit — both locations updated]
+PASS  Cycle count with reason code posts adjustment   [System on hand: 174.00 · change: -164.00 · value impact: -$99.36 (posted to the P&L as an inventory adjustment)]
+PASS  Scan-to-receive caffeine against the late Summit PO   [PO-7079: received 5,800 · 4 days late · status received]
+PASS  Partial PO receipt from Purchasing page   [PO-7078: 5,000 units received ($250.00) · 9 days early · partially received]
+PASS  Close short PO → Closed
+PASS  New PO: expected date = today + 14-day lead time   [Dec 14, 2026 (+14 d) · PO closed
+PASS  MRP shows items to order; "Create PO" from suggestion works   [3 items · PO-7084 created · expected Dec 14, 2026 — it now shows as a scheduled receipt]
+PASS  MRP full-netting mode renders
+PASS  Periodic review creates one PO per supplier   [Created PO-7085, PO-7086, PO-7087, PO-7088]
+=== Production: create → issue → complete with scrap ===
+PASS  Create WO with BOM requirement preview   [WO-3169]
+PASS  Issue consumes components   [WO-3169 issued · $728.28 of components moved to WIP]
+PASS  Complete with scrap + rework → received at rolled-up cost   [Receive 1,170 into Phoenix Plant at rolled-up cost $0.6225/unit (material ÷ good units — scrap cost  · WO-3169 complete · 1,170 received at $0.6225/unit · yield 97.5%]
+PASS  Production report metrics   [ORDERS COMPLETED | 22 | 45,700 units started | YIELD | 98.52% | (good + reworked) ÷ started | FIRST-PASS YIELD | 98.38% | good the first time ÷ started | SCRAP RATE | 1.48% | 678 units · $417.85 material | AVG CYCLE TIME | 11 h]
+=== Manager: settings drive calculations; what-if; payables ===
+PASS  Changing ordering cost in Settings changes EOQ (×√2)   [12680 -> 17933]
+PASS  What-if: lead time slider changes reorder point   [Reorder point (can)	4,466	18,361	+13,895]
+PASS  Manager pays a supplier invoice   [Invoice marked paid]
+PASS  Extend history utility runs   [History is already up to date]
+=== Customer portal ===
+PASS  Customer lands on the portal
+PASS  Portal order becomes a sales order in the main system   [{"channel": "PORTAL", "status": "placed", "name": "Walmart"}]
+PASS  Customer cannot open staff pages (redirected)
+PASS  Manager sees the portal order
+=== Mobile layout ===
+PASS  Mobile: hamburger opens sidebar
+JS errors captured: 0
+50/50 UI checks passed

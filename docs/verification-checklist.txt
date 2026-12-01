@@ -1,0 +1,77 @@
+
+=== PHASE 1: seed data realism ===
+PASS  >=25 items, >=5 parents with BOMs, 6 suppliers, 10 customers, 5 locations   [{"items": 27, "parents": 6, "bom_lines": 61, "sup": 6, "cust": 10, "locs": 5, "first_day": "2026-04-30", "last_day": "2026-11-30"}]
+PASS  Summer seasonality: peak month is Jul or Aug   [Apr $9,245, May $214,520, Jun $227,438, Jul $244,741, Aug $244,279, Sep $229,387, Oct $206,488]
+PASS  Weekday > weekend pattern (Fri vs Sun)   [Mon..Sun avg/day: [8982, 7571, 7523, 8420, 9603, 5224, 3709]]
+PASS  Flavor mix: Pineapple & Acai top, Ocean Water niche   [Pineapple 108,714, Acai 100,950, Coconut 69,840, Banana 64,872, Ocean Water 33,444]
+PASS  Customer mix: Walmart & Amazon biggest   [[{"name": "Walmart", "t": 340469}, {"name": "Amazon", "t": 309964}, {"name": "Costco", "t": 200017}]]
+PASS  Scorecard shows one clear Replace candidate   [{"Pacific Can Co.": "Keep", "Aloha Pure Water": "Keep", "Tropic Flavor Labs": "Keep", "Summit Caffeine Supply": "Replace", "VitaBlend Nutrition": "Keep", "Island Pack Solutions": "Watch"}]
+PASS  Production history has scrap with reason codes
+PASS  Unpaid supplier invoices exist (some overdue)
+
+=== PHASE 2: POS, inventory, sales orders, returns ===
+PASS  POS: sale of 10 Acai in Chicago reduces on-hand by 10   [4728.0 -> 4718.0]
+PASS  POS: revenue +$39.90 and tax 8.25% = $3.29, total $43.19   [{"tax": 3.29, "cogs": 6.3, "so_id": 1068, "total": 43.19, "discount": 0.0, "subtotal": 39.9, "tax_rate": 8.25, "so_number": "POS-100001"}]
+PASS  POS: COGS posted at weighted-average cost (10 x avg)   [COGS +6.2900 vs 10 x 0.6299]
+PASS  Valuation drops by the COGS amount   [56,206.08 -> 56,199.78]
+PASS  MRP: a 2,000-can Acai sales order adds 2,000 x 0.008 = 16 L Acai Flavoring gross requirement in week 2   [delta by week [0.0, 16.0, 0.0, 0.0]]
+PASS  Backorder: Ocean Water short at Miami -> status backordered with promise date   [[{"item": "Ocean Water", "source": "Transfer from Phoenix Plant", "est_date": "2026-12-02", "backordered": 48.0}]]
+PASS  Transfer 48 Ocean Water Phoenix -> Miami   [{"moved": 48, "unit_cost": 0.5299}]
+PASS  Backorder released: order now fulfilled   [{"status": "fulfilled", "so_number": "SO-50020", "backorders": [], "shipped_units": 48.0, "shipped_value": 191.52}]
+PASS  Status flow Placed -> Fulfilled -> Closed
+PASS  Cancel an open order
+PASS  Cycle count sets on-hand and posts the shrink to the P&L   [{"delta": -6.0, "value": -3.68, "new_on_hand": 942.0}]
+PASS  Quality-failure return goes to QUARANTINE, not sellable stock   [on-hand 930.0->930.0, quarantine 0.0->4.0]
+PASS  Return reverses revenue at the discounted price (4 x 3.99 x 0.9 = 14.36) and COGS at original cost   [refund incl tax 15.55]
+PASS  Exchange: 2 Acai back to sellable stock, 2 Banana out, net $0   [{"net": 0.0, "type": "exchange", "refund": 7.77, "exchange": 7.77, "rma_number": "RMA-928"}]
+PASS  Cannot return more than was sold   [ERROR:  Only 8.0000 of Pineapple can still be returned.]
+PASS  Scrap quarantined units -> write-off on the P&L   [{"qty": 4, "value": 2.46, "action": "scrap"}]
+
+=== Security (RLS + roles) ===
+PASS  Customer cannot read the inventory table directly (RLS)
+PASS  Customer cannot read item costs
+PASS  Customer sees only their own orders
+PASS  Customer cannot ring a POS sale   [ERROR:  Your role (customer) is not allowed to do this.]
+PASS  Cashier cannot pay supplier invoices   [ERROR:  Your role (cashier) is not allowed to do this.]
+PASS  Production cannot receive POs   [ERROR:  Your role (production) is not allowed to do this.]
+PASS  Overselling is blocked   [ERROR:  Not enough Island Variety 12-Pack at Miami DC (on hand 30.00, need 99999.00).]
+
+=== PHASE 3: purchasing, receiving, scorecard, ROP / EOQ ===
+PASS  PO expected date = order date + supplier lead time   [{"id": 78, "po_number": "PO-7078", "expected_date": "2026-12-09", "order_date": "2026-11-25", "lt": 14}]
+PASS  Partial receipt -> status partial, on-hand up, invoice created with terms   [{"units": 12100.0, "value": 605.0, "status": "partial", "days_late": -9, "po_number": "PO-7078", "expected_date": "2026-12-09"}]
+PASS  Final receipt -> status received, days early/late vs expected recorded   [days_late=-9]
+PASS  Order Sent -> Received -> Closed
+PASS  New caffeine PO expected in 21 days   [{"po_id": 83, "total": 120.0, "po_number": "PO-7083", "expected_date": "2026-12-21"}]
+    EOQ hand-check (Acai): D = 459.57/day x 365 = 167,742 cans/yr; S = $75; H = 0.25 x $0.6299 = $0.1575
+    EOQ = sqrt(2 x 167,742 x 75 / 0.1575) = 12,640.9   (system: 12,640.9)
+    ROP = 459.57 x 2 d lead + 459.57 x 7 d safety = 4,136.1   (system: 4,136.1)
+PASS  EOQ and ROP match the hand calculation
+PASS  Changing S doubles -> EOQ x sqrt(2); longer lead time -> higher ROP   [{'eoq': 22666.74439137712, 'reorder_point': 7722.325333333333} -> {'eoq': 32055.61733312981, 'reorder_point': 9652.906666666666}]
+PASS  Cashier cannot change settings   [ERROR:  Your role (cashier) is not allowed to do this.]
+
+=== PHASE 4: production orders ===
+PASS  Issue consumes every component x 1,000 per the BOM   [material cost $630.10]
+PASS  Completion must reconcile to quantity started   [ERROR:  Good + reworked + scrapped must equal the 1000.0000 started (you entered 950).]
+PASS  Complete: 980 good+reworked received at rolled-up cost (material / 980)   [{"received": 980, "unit_cost": 0.643, "wo_number": "WO-3169", "yield_pct": 98.0}]
+PASS  Production report computes yield, scrap rate, cycle time, on-time   [yield 98.53%, FPY 98.4%, scrap 1.47%, cycle 11.0h, on-time 90.9%]
+PASS  Issue blocked with a clear shortage message when components are missing   [ERROR:  Component shortage at Miami DC: Acai (need 15000.00 can, have 1590.00); Banana (need 10000.00 can, hav]
+
+=== PHASE 5: MRP ===
+PASS  MRP shows 4 weekly buckets with net requirements and order-by dates   [[{"week": 1, "gross": 30.648, "scheduled_receipts": 20.0, "net_req": 0.0, "planned_qty": 0, "order_by": null}, {"week": 2, "gross": 10.032, "scheduled_receipts": 0.0, "net_req": 0.0, "planned_qty": 0, "order_by": null}, {"week": 3, "gross": 22.728, "scheduled_receipts": 0.0, "net_req": 16.208, "planned_qty": 17, "order_by": "2026-12-07"}, {"week": 4, "gross": 17.376, "scheduled_receipts": 0.0, "net_req": 17.376, "planned_qty": 18, "order_by": "2026-12-14"}]]
+PASS  Order-by date = bucket start date - lead time   [week 3 order-by 2026-12-07, LT 7d]
+PASS  "Create PO from suggestion" -> scheduled receipt -> net requirement drops   [PO-7084 due 2026-12-07; net 33.6 -> 0.0 (remaining = need before the PO can arrive)]
+PASS  Multi-level mode (net finished goods first) runs
+
+=== PHASE 6: financials & reports ===
+PASS  P&L: net sales = gross - discounts - returns; GM = net - COGS   [{"gross_sales": 185553.04, "discounts": 3306.11, "returns": 137.18, "net_sales": 182109.75, "cogs": 28528.17, "gross_margin": 153581.58, "gross_margin_pct": 84.33}]
+PASS  Inventory valuation = sum(on-hand x weighted avg cost); turnover = annualized COGS / value   [value $57,369.51, turnover 6.69x, 54.6 days]
+PASS  Dashboard KPIs computed (today sales, margin, stockouts, late POs, alerts)   [today $4719.13, stockouts 1, late POs 2, alerts 10]
+PASS  Sales summary / top sellers / by customer
+
+=== PHASE 7: customer portal ===
+PASS  Customer sees available inventory by location (no costs)   [26 item-location rows in stock]
+PASS  Portal pickup order becomes a sales order in the main system   [{"channel": "PORTAL", "status": "placed", "c": "Costco"}]
+PASS  Customer sees it in "My orders"
+PASS  Portal rejects past pickup dates   [ERROR:  Pickup date cannot be in the past.]
+
+56/56 checks passed

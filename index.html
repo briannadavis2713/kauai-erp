@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · Kauai Energy ERP</title>
+  <link rel="icon" href="img/logo.svg">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="login-wrap">
+    <section class="login-art">
+      <div class="row"><img src="img/logo.svg" alt="" style="width:44px"><b style="font-size:18px">Kauai Energy</b></div>
+      <div>
+        <h1>One system from can to customer.</h1>
+        <p>Point of sale, inventory, production, purchasing, MRP and financials for our Phoenix plant and four distribution centers — updated live for every user.</p>
+      </div>
+      <p class="small" style="opacity:.8">GSCM 401 mini-ERP · Supabase + GitHub Pages</p>
+    </section>
+    <section class="login-form">
+      <div class="card">
+        <h2 style="margin-bottom:4px">Sign in</h2>
+        <p class="muted" style="margin:0 0 18px">Use your Kauai Energy staff or customer account.</p>
+        <div id="cfgWarn" class="callout warn hidden" style="margin-bottom:14px">Supabase isn't connected yet — edit <code>js/config.js</code>.</div>
+        <form id="f" class="stack">
+          <label class="f">Email<input id="email" type="email" autocomplete="username" required></label>
+          <label class="f">Password<input id="pw" type="password" autocomplete="current-password" required></label>
+          <button class="btn primary lg" style="width:100%" id="go">Sign in</button>
+        </form>
+        <div id="err" class="callout bad hidden" style="margin-top:12px"></div>
+        <div class="demo-accts">
+          <div class="muted" style="margin-bottom:4px">Demo accounts (click to fill the email):</div>
+          <div id="demo"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    const accts = [['Manager', 'manager@kauaienergy.test'], ['Cashier', 'cashier@kauaienergy.test'], ['Warehouse', 'warehouse@kauaienergy.test'],
+      ['Production', 'production@kauaienergy.test'], ['Customer: Walmart', 'walmart@customer.test'], ['Customer: Costco', 'costco@customer.test']];
+    document.getElementById('demo').innerHTML = accts.map(([l, e]) => `<button type="button" class="btn sm" data-e="${e}">${l}</button>`).join('');
+    document.querySelectorAll('[data-e]').forEach((b) => b.onclick = () => { document.getElementById('email').value = b.dataset.e; document.getElementById('pw').focus(); });
+    if (!App.configured) document.getElementById('cfgWarn').classList.remove('hidden');
+    async function route() {
+      const prof = await App.rpc('my_profile', {}, { quiet: true }).catch(() => null);
+      location.href = prof && prof.role === 'customer' ? 'portal.html' : 'dashboard.html';
+    }
+    if (App.configured) App.sb.auth.getSession().then(({ data }) => { if (data.session) route(); });
+    document.getElementById('f').onsubmit = async (e) => {
+      e.preventDefault();
+      const err = document.getElementById('err'); err.classList.add('hidden');
+      if (!App.configured) { err.textContent = 'Connect Supabase in js/config.js first.'; err.classList.remove('hidden'); return; }
+      const btn = document.getElementById('go'); btn.disabled = true; btn.textContent = 'Signing in…';
+      const { error } = await App.sb.auth.signInWithPassword({ email: document.getElementById('email').value.trim(), password: document.getElementById('pw').value });
+      btn.disabled = false; btn.textContent = 'Sign in';
+      if (error) { err.textContent = error.message; err.classList.remove('hidden'); return; }
+      route();
+    };
+  </script>
+</body>
+</html>
