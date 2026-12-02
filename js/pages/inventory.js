@@ -16,18 +16,19 @@
   function matrix() {
     const items = filtered();
     const tot = { oh: 0, val: 0 };
-    return `<table class="t"><thead><tr><th>Item</th><th>Barcode</th>${locs().map((l) => `<th class="num">${esc(l.code)}</th>`).join('')}<th class="num">Total on hand</th><th class="num">Allocated</th><th class="num">On order</th><th class="num">Value (WAC)</th></tr></thead><tbody>
+    const shown = locFilter ? locs().filter((l) => l.id === Number(locFilter)) : locs(); // location filter narrows the columns and totals
+    return `<table class="t"><thead><tr><th>Item</th><th>Barcode</th>${shown.map((l) => `<th class="num">${esc(l.code)}</th>`).join('')}<th class="num">${locFilter ? 'On hand' : 'Total on hand'}</th><th class="num">Allocated</th><th class="num">On order</th><th class="num">Value (WAC)</th></tr></thead><tbody>
       ${items.map((i) => {
-        const rs = data.filter((r) => r.item_id === i.id);
+        const rs = data.filter((r) => r.item_id === i.id && (!locFilter || r.location_id === Number(locFilter)));
         const oh = rs.reduce((s, r) => s + Number(r.on_hand), 0), al = rs.reduce((s, r) => s + Number(r.allocated), 0),
           oo = rs.reduce((s, r) => s + Number(r.on_order), 0), val = rs.reduce((s, r) => s + Number(r.value), 0);
         tot.oh += oh; tot.val += val;
         return `<tr><td><b>${esc(i.name)}</b></td><td class="mono muted">${esc(i.barcode)}</td>
-          ${locs().map((l) => { const r = row(i.id, l.id) || { on_hand: 0, available: 0 };
+          ${shown.map((l) => { const r = row(i.id, l.id) || { on_hand: 0, available: 0 };
             const cls = Number(r.on_hand) <= 0 ? (i.item_type !== 'component' && l.loc_type === 'warehouse' ? 'late' : 'muted') : Number(r.available) < 0 ? 'delta-down' : '';
             return `<td class="num clickable"><a href="#" data-cell="${i.id}:${l.id}" class="${cls}" title="Available ${fmt.num(r.available)}${Number(r.quarantine) ? ' · ' + fmt.num(r.quarantine) + ' on hold' : ''}">${fmt.num(r.on_hand, i.uom === 'L' || i.uom === 'kg' ? 1 : 0)}</a>${Number(r.quarantine) > 0 ? ' <span class="badge b-red plain" title="quality hold">QA</span>' : ''}</td>`; }).join('')}
           <td class="num"><b>${fmt.qty(oh, i.uom)}</b></td><td class="num">${al ? fmt.num(al) : '—'}</td><td class="num">${oo ? fmt.num(oo) : '—'}</td><td class="num">${fmt.money(val)}</td></tr>`;
-      }).join('')}</tbody><tfoot><tr><td colspan="${locs().length + 2}">Total (${items.length} items)</td><td></td><td></td><td></td><td class="num">${fmt.money(tot.val)}</td></tr></tfoot></table>
+      }).join('')}</tbody><tfoot><tr><td colspan="${shown.length + 2}">Total (${items.length} items${locFilter ? ' · ' + esc(shown[0].name) : ''})</td><td></td><td></td><td></td><td class="num">${fmt.money(tot.val)}</td></tr></tfoot></table>
       <p class="muted small" style="padding:0 12px">Click any quantity for details. <span class="late">Red</span> = stockout at a DC · numbers in red = more allocated to open orders than on hand.</p>`;
   }
 
